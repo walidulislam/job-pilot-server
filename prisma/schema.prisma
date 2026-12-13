@@ -13,3 +13,184 @@ datasource db {
   provider = "mongodb"
   url      = env("DATABASE_URL")
 }
+
+// Enums....
+
+enum JobStatus {
+  SAVED
+  APPLIED
+  INTERVIEW
+  ASSESSMENT
+  SHORTLISTED
+  OFFERED
+  REJECTED
+  WITHDRAWN
+}
+
+enum WorkMode {
+  REMOTE
+  ONSITE
+  HYBRID
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  INTERNSHIP
+  CONTRACT
+  FREELANCE
+}
+
+enum InterviewType {
+  ONLINE
+  OFFLINE
+  PHONE
+}
+
+enum InterviewResult {
+  PENDING
+  PASSED
+  FAILED
+  RESCHEDULED
+}
+
+enum AssessmentStatus {
+  PENDING
+  IN_PROGRESS
+  SUBMITTED
+  REVIEWED
+}
+
+enum ActivityType {
+  APPLICATION_CREATED
+  STATUS_CHANGED
+  INTERVIEW_SCHEDULED
+  INTERVIEW_UPDATED
+  ASSESSMENT_CREATED
+  ASSESSMENT_SUBMITTED
+  NOTE_ADDED
+  OTHER
+}
+
+model User {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  firebaseUid String  @unique
+  name        String
+  email       String  @unique
+  avatar      String?
+
+  applications JobApplication[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model JobApplication {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  companyName    String
+  companyWebsite String?
+  companyLogo    String?
+
+  position       String
+  description    String?
+  jobType        WorkMode?
+  employmentType EmploymentType?
+  salary         String?
+  location       String?
+  jobUrl         String?
+  jobSource      String?
+  status         JobStatus       @default(SAVED)
+
+  appliedAt DateTime?
+  deadline  DateTime?
+
+  contactPerson String?
+  contactEmail  String?
+  notes         String?
+
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  interviews  Interview[]
+  assessments Assessment[]
+  activities  Activity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("job_applications")
+}
+
+model Interview {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  title            String?
+  round            String?
+  interviewType    InterviewType
+  interviewDate    DateTime
+  meetingLink      String?
+  location         String?
+  interviewerName  String?
+  interviewerEmail String?
+  result           InterviewResult @default(PENDING)
+  feedback         String?
+  notes            String?
+
+  jobApplicationId String         @db.ObjectId
+  jobApplication   JobApplication @relation(fields: [jobApplicationId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("interviews")
+}
+
+model Assessment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  title       String
+  description String?
+
+  instructionsUrl String?
+  attachmentUrl   String?
+
+  githubUrl String?
+  liveUrl   String?
+
+  receivedAt DateTime  @default(now())
+  deadline   DateTime?
+
+  submittedAt DateTime?
+
+  status AssessmentStatus @default(PENDING)
+
+  feedback String?
+  notes    String?
+
+  jobApplicationId String         @db.ObjectId
+  jobApplication   JobApplication @relation(fields: [jobApplicationId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("assessments")
+}
+
+model Activity {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  type        ActivityType
+  title       String
+  description String?
+
+  jobApplicationId String         @db.ObjectId
+  jobApplication   JobApplication @relation(fields: [jobApplicationId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@map("activities")
+}
